@@ -1,0 +1,11 @@
+<div id="deck-text-panel-wrapper">
+    <div class="deck-text-panel"
+            hx-get="/deck_text_panel/{{ deck.id }}"
+            hx-trigger="refresh-panel from:body"
+            hx-target="#deck-text-panel-wrapper"
+            hx-swap="outerHTML">
+        <h3>Raw Decklist</h3>
+        <pre id="deck-raw">{{ deck.to_text() }}</pre>
+        <button class="button copy-button" onclick="copyDeckText()">Copy to Clipboard</button>
+    </div>
+</div>

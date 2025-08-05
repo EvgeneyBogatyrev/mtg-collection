@@ -1,0 +1,120 @@
+<style>
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 24px;
+    margin-top: 20px;
+    font-family: sans-serif;
+}
+
+.card {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 12px;
+    background-color: #ffffff;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.card h4 {
+    margin: 8px 0 4px 0;
+    font-size: 1.1em;
+}
+
+.card img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin: 8px 0;
+}
+
+.card-info {
+    font-size: 0.9em;
+    color: #555;
+    margin-bottom: 6px;
+}
+
+.card-label {
+    font-weight: bold;
+    color: #333;
+}
+
+.card input[type="number"] {
+    width: 60px;
+    padding: 2px;
+    margin-left: 5px;
+}
+
+.card button {
+    margin-top: 6px;
+}
+</style>
+
+<div class="card" id="card-{{ card.id }}">
+    <h4>{{ card.name }}</h4>
+
+    {% if card.image_url %}
+        <img src="{{ card.image_url }}" alt="{{ card.name }}">
+    {% endif %}
+
+    <div style="margin-top: 6px;">
+        <a href="{{ card.scryfall_url }}" target="_blank">View on Scryfall</a>
+    </div>
+    <br>
+
+    <div class="card-info">
+        <span class="card-label">Set:</span> {{ card.set_name }}<br>
+        <span class="card-label">Lang:</span> {{ card.language }}<br>
+        <span class="card-label">Collector #:</span> {{ card.collector_number or "?" }}<br>
+    </div>
+
+    <div class="card-info">
+        <span class="card-label">Type:</span> {{ card.card_type or "?" }}<br>
+        <span class="card-label">Color:</span> {{ card.color.replace(',', ', ') if card.color else "?" }}<br>
+        <span class="card-label">CMC:</span> {{ card.cmc if card.cmc is not none else "?" }}<br>
+    </div>
+
+    <p class="card-info">
+        <span class="card-label">Price:</span> {{ card.price or "?" }} $
+    </p>
+
+    {% set decks = get_decks_with_card(card.id) %}
+    {% if decks %}
+    <div class="card-info">
+        <span class="card-label">In decks:</span> {{ decks|join(', ') }}<br>
+    </div>
+    {% endif %}
+
+    <label>
+        <input type="checkbox"
+               {% if card.foil %}checked{% endif %}
+               hx-post="/toggle_foil/{{ card.id }}"
+               hx-swap="none">
+        Foil
+    </label>
+
+    <form 
+        hx-post="/update_quantity/{{ card.id }}" 
+        hx-target="#card-{{ card.id }}" 
+        hx-swap="outerHTML"
+        style="margin: 8px 0;"
+    >
+        <label>
+            Quantity:
+            <input 
+                type="number" 
+                name="quantity" 
+                value="{{ card.quantity }}" 
+                min="1"
+            />
+        </label>
+        <button type="submit">Update</button>
+    </form>
+    <button 
+        hx-delete="/delete/{{ card.id }}" 
+        hx-target="#card-{{ card.id }}" 
+        hx-swap="outerHTML"
+    >
+        Delete
+    </button>
+</div>

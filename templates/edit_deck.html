@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Editing {{ deck.name }}</title>
+    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f5f7;
+            color: #333;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 6px 6px 0 0;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .container {
+            display: flex;
+            align-items: flex-start;
+            gap: 32px;
+            max-width: 1200px;
+            margin: 24px auto;
+            padding: 0 16px;
+            flex-wrap: nowrap;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .button {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .button:hover {
+            background-color: #2980b9;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        .rename-deck-form {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0 32px;
+            align-items: center;
+        }
+
+        .rename-deck-form input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            max-width: 70%;
+        }
+
+        .deck-search {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+            max-width: 70%;
+        }
+
+        h2 {
+            margin-top: 40px;
+        }
+
+        #search-results {
+            margin-top: 20px;
+        }
+
+        .deck-text-panel {
+            width: 260px;
+            max-height: 80vh;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 100px;
+            align-self: flex-start;
+        }
+
+        .deck-text-panel h3 {
+            margin-top: 0;
+            font-size: 16px;
+        }
+
+        .deck-text-panel pre {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .copy-button {
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .page-wrapper {
+            width: 100%;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <header>
+        <h1>Editing Deck: {{ deck.name }}</h1>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <a href="/decks" class="back-button">
+                <button class="button">← Back to Decks</button>
+            </a>
+
+            <!-- Rename Deck -->
+            <form action="/decks/{{ deck.id }}/rename" method="post" class="rename-deck-form">
+                <input type="text" name="name" value="{{ deck.name }}" required>
+                <button type="submit" class="button">Rename Deck</button>
+            </form>
+
+            <!-- Search Cards -->
+            <input type="text"
+                   id="deck-search"
+                   name="q"
+                   class="deck-search"
+                   placeholder="Search cards..."
+                   hx-get="/deck_search/{{ deck.id }}"
+                   hx-trigger="keyup changed delay:500ms"
+                   hx-target="#search-results" />
+            <label>
+                <input type="checkbox" id="sideboard-toggle">
+                Sideboard
+            </label>
+
+            <div id="search-results"></div>
+
+            <h2>Cards in Deck</h2>
+            {% include 'partials/deck_cards.html' %}
+        </div> <!-- end .main-content -->
+
+        {% include 'partials/deck_text_panel.html' %}
+
+    </div> <!-- end .container -->
+  </div> <!-- end .page-wrapper -->
+
+  <script>
+    function copyDeckText() {
+        const text = document.getElementById('deck-raw').textContent;
+
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('Deck copied to clipboard!');
+            }).catch(function(err) {
+                alert('Copy failed: ' + err);
+            });
+        } else {
+            // Fallback for older browsers
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                alert('Deck copied to clipboard!');
+            } catch (err) {
+                alert('Copy failed: ' + err);
+            }
+            document.body.removeChild(textarea);
+        }
+    }
+  </script>
+
+
+
+    <script>
+    document.body.addEventListener("htmx:afterSwap", function(evt) {
+        // Re-initialize HTMX triggers on swapped content
+        console.log("reinit");
+        htmx.process(evt.target);
+
+    });
+    </script>
+
+</body>
+</html>

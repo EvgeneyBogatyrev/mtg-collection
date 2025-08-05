@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MTG Collection</title>
+    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #f4f6fa;
+            color: #333;
+        }
+
+        h1, h2 {
+            color: #2b2d42;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        #message {
+            background-color: #e0ffe0;
+            border: 1px solid #b0e6b0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #235b23;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        button {
+            background-color: #3f72af;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #2e5e91;
+        }
+
+        .form-layout {
+            display: flex;
+            gap: 40px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .left-form {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .right-preview {
+            min-width: 200px;
+            text-align: center;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.95em;
+            width: 100%;
+        }
+
+        input[type="checkbox"] {
+            transform: scale(1.1);
+        }
+
+        label {
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #card-preview {
+            max-height: 250px;
+            display: none;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+
+        #scryfall-link {
+            display: none;
+            margin-top: 8px;
+            text-decoration: none;
+            color: #3f72af;
+            font-weight: 500;
+        }
+
+        #scryfall-link:hover {
+            text-decoration: underline;
+        }
+
+        #search {
+            margin-top: 40px;
+            margin-bottom: 10px;
+            padding: 10px;
+            width: 100%;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        #results {
+            margin-top: 30px;
+        }
+
+        .card {
+            border: 1px solid #d0d0d0;
+            padding: 14px;
+            border-radius: 10px;
+            background-color: white;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+    </style>
+</head>
+<body>
+    <h1>MTG Collection</h1>
+
+    <div id="message"></div>
+
+    <a href="/decks">
+            <button style="margin-bottom: 20px;">Deck Building</button>
+    </a>
+
+    <div class="top-bar">
+        <h2>Add New Card</h2>
+        <button 
+            hx-post="/update_prices" 
+            hx-swap="innerHTML" 
+            hx-target="#message">
+            Update All Prices
+        </button>
+    </div>
+
+    <div class="form-layout">
+        <div class="left-form">
+            <form hx-post="/add" hx-target="#message" hx-swap="innerHTML">
+                <input type="text" name="name" id="card-name" placeholder="Card Name" required
+                    list="autocomplete-options"
+                    hx-get="/autocomplete"
+                    hx-trigger="keyup changed delay:300ms"
+                    hx-target="this"
+                    hx-swap="none"
+                    hx-vals="js:{ language: localStorage.getItem('selectedLang') || 'en' }"> 
+
+                <label for="lang-select">Language:</label>
+                <select id="lang-select" name="language">
+                    <option value="en">English</option>
+                    <option value="ru">Russian</option>
+                    <option value="de">Deutch</option>
+                </select>
+
+                <datalist id="autocomplete-options">
+                    <!-- Filled by HTMX -->
+                </datalist>
+
+                <select name="set" id="set-select" required>
+                    <option value="">Select a set...</option>
+                </select>
+
+                <div style="font-size: 14px; width: auto; max-width: 60px;">
+                    <input type="number" name="quantity" placeholder="Quantity" value="1">
+                </div>
+
+                <label>
+                    <input type="checkbox" name="foil"> Foil
+                </label>
+
+                <input type="hidden" name="scryfall_uri" id="scryfall-uri">
+                <input type="hidden" name="price" id="card-price">
+                <input type="hidden" name="collector_number" id="collector-number">
+
+                <button type="submit">Add Card</button>
+            </form>
+        </div>
+
+        <div class="right-preview">
+            <img id="card-preview" alt="Card preview">
+            <br>
+            <a id="scryfall-link" href="#" target="_blank">View on Scryfall</a>
+        </div>
+    </div>
+
+    <h2>Search Your Collection</h2>
+    <!-- Search input -->
+    <input type="text" id="search" name="q" placeholder="Search cards..." 
+       hx-get="/search" 
+       hx-trigger="keyup changed delay:500ms" 
+       hx-target="#results"
+       hx-vals='{"page": "1", "sort_type": document.getElementById("sort-select").value}'
+    >
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+        <select id="sort-select" name="sort_type"
+            hx-get="/search"
+            hx-trigger="change"
+            hx-target="#results"
+            hx-include="#search"
+            hx-vals='{"page": "1", "sort_type": document.getElementById("sort-select").value}'
+            style="font-size: 14px; padding: 4px 6px; width: auto; max-width: 180px;">
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc" selected>Price ↓</option>
+            <option value="cmc_asc">Mana Cost ↑</option>
+            <option value="cmc_desc">Mana Cost ↓</option>
+            <option value="color">Color</option>
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="name_desc">Name (Z–A)</option>
+            <option value="quantity_asc">Quantity ↑</option>
+            <option value="quantity_desc">Quantity ↓</option>
+        </select>
+    </div>
+
+
+    <div id="results"
+        hx-get="/search"
+        hx-trigger="load"
+        hx-swap="innerHTML"
+        hx-vals='{"page": "1", "sort_type": "price_desc"}'
+        >
+    </div>
+
+    <!-- Reset form after submitting a card -->
+    <!--<script>
+        document.body.addEventListener('htmx:afterRequest', function(evt) {
+            if (evt.target.tagName === 'FORM') {
+                evt.target.reset();
+            }
+        });
+    </script> -->
+
+    <!-- Remove tmp message after a while -->
+    <script>
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            if (evt.target.id === 'message') {
+                evt.target.style.color = 'green'; // Apply green text
+                setTimeout(() => {
+                    evt.target.innerHTML = '';
+                }, 3000);
+            }
+        });
+    </script>
+
+    <!-- Card addition script -->
+    <script>
+    document.body.addEventListener('htmx:afterRequest', async function(evt) {
+        if (evt.detail.elt.id === 'card-name') {
+            const datalist = document.getElementById('autocomplete-options');
+            const suggestions = evt.detail.xhr.response ? JSON.parse(evt.detail.xhr.response) : [];
+
+            // Add Scryfall suggestions
+            datalist.innerHTML = '';
+            suggestions.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                datalist.appendChild(option);
+            });
+
+            var selectedName = evt.detail.elt.value;
+            console.log(selectedName);
+            if (suggestions.includes(selectedName)) {
+                // Fetch card info
+                //const res = await fetch(`/card_info?name=${encodeURIComponent(selectedName)}`);
+                const selectedLanguage = document.getElementById('lang-select').value || 'en';
+
+                const res = await fetch(`/card_info?name=${encodeURIComponent(selectedName)}&language=${selectedLanguage}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const img = document.getElementById('card-preview');
+                    img.src = data.image_url;
+                    img.style.display = 'block';
+                    evt.detail.elt.value = data.name;
+                    selectedName = data.name;
+                    document.getElementById('card-price').value = data.price || '';
+
+                    // Add view in scryfall link
+                    const link = document.getElementById('scryfall-link');
+                    if (data.scryfall_uri) {
+                        link.href = data.scryfall_uri;
+                        link.style.display = 'inline';
+                    } else {
+                        link.style.display = 'none';
+                    }
+
+                    document.getElementById('scryfall-uri').value = data.scryfall_uri;
+                    document.getElementById('collector-number').value = data.sets[0].collector_number;
+
+                    // Update set options
+                    const setSelect = document.getElementById('set-select');
+                    setSelect.innerHTML = '<option value="">Select a set...</option>';
+                    data.sets.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = `${s.code}|${s.collector_number}`;
+                        opt.textContent = `${s.name} (${s.code.toUpperCase()}) - ${s.collector_number}`;
+                        setSelect.appendChild(opt);
+                    });
+
+                   
+                    // ✅ Automatically select the first available set
+                    if (data.sets.length > 0) {
+                        // Optionally also trigger image update for default set
+                        setSelect.value = `${data.sets[0].code}|${data.sets[0].collector_number}`;
+                        
+                        const res2 = await fetch(`/card_image_for_set?name=${encodeURIComponent(selectedName)}&set=${data.sets[0].code}&col_number=${data.sets[0].collector_number}`);
+                        
+                        if (res2.ok) {
+                            const newData = await res2.json();
+                            img.src = newData.image_url;
+                            document.getElementById('collector-number').value = data.sets[0].collector_number;
+                        }
+                    }
+
+                    // Attach listener to update image on set change
+                    setSelect.onchange = async function () {
+                        const [setCode, collectorNumber] = this.value.split('|');
+                        if (!setCode) return;
+                        const res = await fetch(`/card_image_for_set?name=${encodeURIComponent(selectedName)}&set=${setCode}&col_number=${collectorNumber}`);
+                        if (res.ok) {
+                            const newData = await res.json();
+                            img.src = newData.image_url;
+                            document.getElementById('collector-number').value = collectorNumber;
+                        }
+                    };
+                }
+            }
+        }
+    });
+    </script>
+
+    <!-- 🟩 JavaScript for language persistence -->
+    <script>
+        // 🟩 Store language persistently
+        const langSelect = document.getElementById('lang-select');
+        const savedLang = localStorage.getItem('selectedLang') || 'en';
+        langSelect.value = savedLang;
+
+        langSelect.addEventListener('change', () => {
+            localStorage.setItem('selectedLang', langSelect.value);
+        });
+    </script>
+
+    <!-- 🟩 Optional: Update hx-vals dynamically before request -->
+    <script>
+        // Override hx-vals manually if user changes lang mid-input
+        document.getElementById('card-name').addEventListener('input', function () {
+            this.setAttribute('hx-vals', `js:{ language: localStorage.getItem('selectedLang') || 'en' }`);
+        });
+    </script>
+
+</body>
+</html>

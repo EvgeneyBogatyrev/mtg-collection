@@ -1,0 +1,153 @@
+<style>
+.deck-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.deck-card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: 600px; /* Ensures at most 6 cards per row */
+}
+
+.card-slot {
+    position: relative;
+    width: 100px;
+}
+
+.card-image {
+    width: 100%;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* Optional quantity badge */
+.quantity-badge {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    background: rgba(0, 0, 0, 0.75);
+    color: white;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+/* Delete button in corner */
+.delete-button {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background: rgba(255, 0, 0, 0.6);
+    border: none;
+    color: white;
+    font-size: 16px;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.delete-button:hover {
+    background: rgba(255, 0, 0, 1);
+}
+</style>
+
+
+
+<div id="deck-cards" class="deck-container">
+
+    <form style="margin-bottom: 1rem;">
+        <label for="sort-select">Sort by:</label>
+        <select id="sort-select"
+                name="sort_by"
+                hx-get="/sort_deck/{{ deck.id }}"
+                hx-target="#deck-cards"
+                hx-swap="outerHTML">
+            <option value="mana" {% if sort_by == 'mana' %}selected{% endif %}>Mana Cost</option>
+            <option value="color" {% if sort_by == 'color' %}selected{% endif %}>Color → Mana</option>
+        </select>
+    </form>
+
+    <section>
+        <h2>Main Deck ({{ lands | sum(attribute='quantity') + non_lands | sum(attribute='quantity') }} cards)</h2>
+
+        <h3>Lands</h3>
+        <ul class="deck-card-container" id="deck-lands">
+            {% for deck_card in lands %}
+                {% if deck_card.card.image_url %}
+                    <li class="card-slot">
+                        <img src="{{ deck_card.card.image_url }}" alt="{{ deck_card.card.name }}" class="card-image">
+                        {% if deck_card.quantity > 1 %}
+                            <span class="quantity-badge">x{{ deck_card.quantity }}</span>
+                        {% endif %}
+                        <button class="delete-button"
+                                hx-post="/remove_card_from_deck/{{ deck.id }}/{{ deck_card.card.id }}"
+                                hx-target="#deck-cards"
+                                hx-swap="outerHTML"
+                                aria-label="Remove card">
+                            ×
+                        </button>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+
+        <h3>Non-Land Cards</h3>
+        <ul class="deck-card-container" id="deck-nonlands">
+            {% for deck_card in non_lands %}
+                {% if deck_card.card.image_url %}
+                    <li class="card-slot">
+                        <img src="{{ deck_card.card.image_url }}" alt="{{ deck_card.card.name }}" class="card-image">
+                        {% if deck_card.quantity > 1 %}
+                            <span class="quantity-badge">x{{ deck_card.quantity }}</span>
+                        {% endif %}
+                        <button class="delete-button"
+                                hx-post="/remove_card_from_deck/{{ deck.id }}/{{ deck_card.card.id }}"
+                                hx-target="#deck-cards"
+                                hx-swap="outerHTML"
+                                aria-label="Remove card">
+                            ×
+                        </button>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section>
+        <h2>Sideboard ({{ sideboard | sum(attribute='quantity') }} cards)</h2>
+        <ul class="deck-card-container" id="deck-sideboard">
+            {% for deck_card in sideboard %}
+                {% if deck_card.card.image_url %}
+                    <li class="card-slot">
+                        <img src="{{ deck_card.card.image_url }}" alt="{{ deck_card.card.name }}" class="card-image">
+                        {% if deck_card.quantity > 1 %}
+                            <span class="quantity-badge">x{{ deck_card.quantity }}</span>
+                        {% endif %}
+                        <button class="delete-button"
+                                hx-post="/remove_card_from_deck/{{ deck.id }}/{{ deck_card.card.id }}"
+                                hx-target="#deck-cards"
+                                hx-vals="js:{ sideboard: true }"
+                                hx-swap="outerHTML"
+                                aria-label="Remove card">
+                            ×
+                        </button>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </section>
+
+
+
+</div>

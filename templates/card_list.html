@@ -1,0 +1,50 @@
+<style>
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.card {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 10px;
+    background-color: #f9f9f9;
+    text-align: center;
+}
+
+.card img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+</style>
+
+<div class="card-grid">
+    {% for card in cards %}
+        {% include 'card_item.html' %}
+    {% else %}
+        <p>No cards found.</p>
+    {% endfor %}
+</div>
+
+<div class="pagination" style="margin-top: 20px; text-align: center;">
+    {% if page > 1 %}
+        <button 
+            hx-get="/search?q={{ query }}&sort_type={{ sort }}&page={{ page - 1 }}" 
+            hx-target="#results" 
+            hx-swap="innerHTML"
+        >&laquo; Previous</button>
+    {% endif %}
+
+    <span>Page {{ page }} of {{ total_pages }}</span>
+
+    {% if page < total_pages %}
+        <button 
+            hx-get="/search?q={{ query }}&sort_type={{ sort }}&page={{ page + 1 }}" 
+            hx-target="#results" 
+            hx-swap="innerHTML"
+        >Next &raquo;</button>
+    {% endif %}
+</div>
